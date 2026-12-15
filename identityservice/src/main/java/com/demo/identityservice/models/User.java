@@ -12,7 +12,7 @@ import lombok.NoArgsConstructor;
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
-public class Customer {
+public class User {
 	
 	@Id
 	@GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -29,4 +29,7 @@ public class Customer {
 	private String firstName;
 	
 	private String lastName;
+	
+	@Enumerated(EnumType.STRING)
+	private Role role;
 }

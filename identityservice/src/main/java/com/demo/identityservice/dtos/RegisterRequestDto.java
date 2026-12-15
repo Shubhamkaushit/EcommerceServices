@@ -1,7 +1,9 @@
 package com.demo.identityservice.dtos;
 
+import com.demo.identityservice.models.Role;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
 
 public record RegisterRequestDto(
 
@@ -18,6 +20,9 @@ public record RegisterRequestDto(
 	String email,
 	
 	@NotBlank
-	String password
+	String password,
+	
+	@NotNull
+	Role role
 ) {
 }

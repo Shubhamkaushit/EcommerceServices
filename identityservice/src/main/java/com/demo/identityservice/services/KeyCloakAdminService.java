@@ -13,15 +13,16 @@ import org.springframework.util.MultiValueMap;
 import org.springframework.web.reactive.function.client.WebClient;
 
 import java.util.List;
+import java.util.Map;
 
 @Service
 @RequiredArgsConstructor
 public class KeyCloakAdminService {
-
+	
 	private final WebClient webClient;
 	private final KeyCloakProperties keyCloakProperties;
 	
-	public KeyCloakTokenResponse getAdminToken(){
+	public KeyCloakTokenResponse getAdminToken() {
 		
 		MultiValueMap<String, String> formData = new LinkedMultiValueMap<>();
 		
@@ -39,8 +40,8 @@ public class KeyCloakAdminService {
 			.block();
 	}
 	
-	public void createUser(RegisterRequestDto requestDto){
-	
+	public String createUser(RegisterRequestDto requestDto) {
+		
 		KeyCloakTokenResponse response = getAdminToken();
 		
 		Credential credential = Credential.builder()
@@ -58,15 +59,96 @@ public class KeyCloakAdminService {
 			.credentials(List.of(credential))
 			.build();
 		
-		webClient.post().uri(keyCloakProperties.getCreateUserUrl())
+		var responseEntity = webClient.post().uri(keyCloakProperties.getCreateUserUrl())
 			.header(
 				"Authorization",
-				"Bearer "+response.access_token()
+				"Bearer " + response.access_token()
 			)
 			.contentType(MediaType.APPLICATION_JSON)
 			.bodyValue(userRequestDto)
 			.retrieve()
 			.toBodilessEntity()
 			.block();
+		
+		String location = responseEntity.getHeaders().getFirst("Location");
+		String userId = location.substring(location.lastIndexOf("/") + 1);
+		
+		return userId;
+	}
+	
+	public void assignRealmRole(
+		String userId,
+		String roleName) {
+		
+		KeyCloakTokenResponse tokenResponse =
+			getAdminToken();
+		
+		String roleUrl =
+			"http://localhost:8181/admin/realms/ecommerce/roles/"
+				+ roleName;
+		
+		Object role =
+			webClient.get()
+				.uri(roleUrl)
+				.header(
+					"Authorization",
+					"Bearer " + tokenResponse.access_token()
+				)
+				.retrieve()
+				.bodyToMono(Object.class)
+				.block();
+		
+		String assignRoleUrl =
+			"http://localhost:8181/admin/realms/ecommerce/users/"
+				+ userId
+				+ "/role-mappings/realm";
+		
+		webClient.post()
+			.uri(assignRoleUrl)
+			.header(
+				"Authorization",
+				"Bearer " + tokenResponse.access_token()
+			)
+			.contentType(MediaType.APPLICATION_JSON)
+			.bodyValue(List.of(role))
+			.retrieve()
+			.toBodilessEntity()
+			.block();
+	}
+	
+	public void deleteAllUsers() {
+		
+		KeyCloakTokenResponse token =
+			getAdminToken();
+		
+		List<Map<String, Object>> users =
+			webClient.get()
+				.uri("http://localhost:8181/admin/realms/ecommerce/users")
+				.header(
+					"Authorization",
+					"Bearer " + token.access_token()
+				)
+				.retrieve()
+				.bodyToMono(List.class)
+				.block();
+		
+		for (Map<String, Object> user : users) {
+			
+			String userId =
+				(String) user.get("id");
+			
+			webClient.delete()
+				.uri(
+					"http://localhost:8181/admin/realms/ecommerce/users/"
+						+ userId
+				)
+				.header(
+					"Authorization",
+					"Bearer " + token.access_token()
+				)
+				.retrieve()
+				.toBodilessEntity()
+				.block();
+		}
 	}
 }

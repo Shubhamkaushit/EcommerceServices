@@ -1,12 +1,10 @@
 package com.demo.identityservice.services;
 
 import com.demo.identityservice.dtos.*;
-import com.demo.identityservice.models.Customer;
+import com.demo.identityservice.models.User;
 import com.demo.identityservice.models.KeyCloakProperties;
 import com.demo.identityservice.repositories.CustomerRepository;
-import lombok.AllArgsConstructor;
 import lombok.RequiredArgsConstructor;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Service;
@@ -28,18 +26,25 @@ public class IdentityServiceImpl implements IdentityService{
 	@Override
 	public UserResponseDto register(RegisterRequestDto requestDto) {
 		
-		Customer customer = Customer.builder()
+		User user = User.builder()
 			.userName(requestDto.userName())
 			.email(requestDto.email())
 			.firstName(requestDto.firstName())
 			.lastName(requestDto.lastName())
+			.role(requestDto.role())
 			.build();
 		
-		Customer savedCustomer = customerRepository.save(customer);
+		User savedUser = customerRepository.save(user);
 		
-		keyCloakAdminService.createUser(requestDto);
+		String keycloakUserId =
+			keyCloakAdminService.createUser(requestDto);
 		
-		return mapToDto(savedCustomer);
+		keyCloakAdminService.assignRealmRole(
+			keycloakUserId,
+			requestDto.role().name()
+		);
+		
+		return mapToDto(savedUser);
 	}
 	
 	@Override
@@ -67,14 +72,22 @@ public class IdentityServiceImpl implements IdentityService{
 			.block();
 	}
 	
-	private UserResponseDto mapToDto(Customer savedCustomer) {
+	private UserResponseDto mapToDto(User savedUser) {
 		
 		return new UserResponseDto(
-			savedCustomer.getId(),
-			savedCustomer.getUserName(),
-			savedCustomer.getEmail(),
-			savedCustomer.getFirstName(),
-			savedCustomer.getLastName()
+			savedUser.getId(),
+			savedUser.getUserName(),
+			savedUser.getEmail(),
+			savedUser.getFirstName(),
+			savedUser.getLastName()
 		);
+	}
+	
+	@Override
+	public void resetUsers() {
+		
+		keyCloakAdminService.deleteAllUsers();
+		
+		customerRepository.truncateUsers();
 	}
 }

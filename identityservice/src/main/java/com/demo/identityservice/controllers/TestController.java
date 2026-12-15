@@ -2,6 +2,7 @@ package com.demo.identityservice.controllers;
 
 import com.demo.identityservice.dtos.KeyCloakTokenResponse;
 import com.demo.identityservice.dtos.RegisterRequestDto;
+import com.demo.identityservice.models.Role;
 import com.demo.identityservice.services.KeyCloakAdminService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -30,7 +31,8 @@ public class TestController {
 				"Kumar",
 				"shubham",
 				"shubham@gmail.com",
-				"password123"
+				"password123",
+				Role.CUSTOMER
 			);
 		
 		keyCloakAdminService.createUser(request);

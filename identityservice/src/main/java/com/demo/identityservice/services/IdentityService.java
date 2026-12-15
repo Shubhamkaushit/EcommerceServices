@@ -10,4 +10,6 @@ public interface IdentityService {
 	public UserResponseDto register(RegisterRequestDto requestDto);
 	
 	public TokenResponseDto login(LoginRequestDto requestDto);
+	
+	void resetUsers();
 }
